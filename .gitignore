@@ -1,0 +1,11 @@
+/site/
+/.vercel/
+/node_modules/
+/test-results/
+/.venv/
+__pycache__/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
