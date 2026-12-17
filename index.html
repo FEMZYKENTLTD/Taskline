@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efefe7">
+  <meta name="description" content="A private, single-file to-do list that works offline.">
+  <title>Taskline — To-Do List</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #efefe7; --paper: #fffef9; --ink: #172c25; --muted: #486157;
+      --green: #1b6047; --deep: #123b2e; --mint: #d6efdf; --line: #d3dcd2;
+      --edge: #788b80; --error: #963629; --radius: .8rem;
+      --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      color: var(--ink); background: var(--canvas);
+      font: 100%/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    h1, h2, p, ul, fieldset { margin: 0; }
+    button, input { color: inherit; font: inherit; }
+    fieldset { padding: 0; border: 0; min-inline-size: 0; }
+    button { min-height: 2.75rem; border: 1px solid var(--edge); }
+    button:enabled, input[type='checkbox'] { cursor: pointer; }
+    button:disabled, fieldset:disabled { opacity: .75; }
+    :focus-visible { outline: 3px solid #14785e; outline-offset: 3px; }
+    .shell { width: min(64rem, calc(100% - 2rem)); margin-inline: auto; }
+    .bar, .footer { display: flex; justify-content: space-between; align-items: center; }
+    .bar { gap: .7rem; min-height: 4.55rem; border-bottom: 1px solid #c8d1c7; }
+    .brand { display: flex; align-items: center; gap: .62rem; font-weight: 780; }
+    .brand-mark {
+      display: grid; place-items: center; width: 2.18rem; height: 2.18rem;
+      border-radius: .55rem; background: var(--deep); color: var(--mint);
+    }
+    .brand svg { fill: none; stroke: currentColor; stroke-width: 1.75; }
+    .brand-name { line-height: 1.15; letter-spacing: -.03em; }
+    .eyebrow {
+      font: 700 .7rem/1.35 var(--mono); letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+    .brand .eyebrow { display: block; margin-top: .24rem; color: var(--muted); }
+    .storage {
+      display: inline-flex; align-items: center; gap: .42rem; flex: none;
+      padding: .35rem .64rem; border: 1px solid #c2d6ca; border-radius: 2rem;
+      background: #e7f2e9; color: #24513f; font: 700 .74rem/1.2 var(--mono);
+    }
+    .storage::before {
+      content: ''; width: .42rem; height: .42rem; border-radius: 50%;
+      background: #2f785b;
+    }
+    .board {
+      margin-block: clamp(.95rem, 4vw, 2.6rem) 0;
+      padding: clamp(1rem, 4vw, 2.3rem);
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 1.2rem; box-shadow: 0 .6rem 2rem #182c2120;
+    }
+    .masthead {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 14rem);
+      gap: 1.3rem; align-items: center;
+    }
+    .masthead .eyebrow, .dialog .eyebrow { color: var(--green); }
+    h1 {
+      margin: .28rem 0 .37rem;
+      font: 500 clamp(2.75rem, 7vw, 4.25rem)/1.02 Georgia, serif;
+      letter-spacing: -.063em;
+    }
+    .intro, .dialog-note { color: var(--muted); max-width: 45ch; }
+    .meter {
+      padding: .85rem .98rem; border-radius: var(--radius);
+      background: linear-gradient(145deg, #1b5240, #12382d); color: #f3fff7;
+    }
+    .meter .eyebrow { color: #c2e6d0; }
+    .meter-line {
+      display: flex; justify-content: space-between; align-items: baseline;
+      flex-wrap: wrap; gap: .15rem .55rem; margin: .3rem 0 .46rem;
+    }
+    #meter-value { font: 650 1.66rem/1.05 var(--mono); letter-spacing: -.065em; }
+    #meter-caption { color: #d2ecde; font-size: .78rem; }
+    progress {
+      display: block; width: 100%; height: .5rem; appearance: none;
+      background: #58786b; border: 0; border-radius: 2rem; accent-color: #bdeacb;
+    }
+    progress::-webkit-progress-bar { background: #58786b; border-radius: 2rem; }
+    progress::-webkit-progress-value { background: #bdeacb; border-radius: 2rem; }
+    progress::-moz-progress-bar { background: #bdeacb; border-radius: 2rem; }
+    .composer {
+      margin-top: 1.2rem; padding-top: 1.05rem; border-top: 1px solid var(--line);
+    }
+    label[for] { display: block; margin-bottom: .28rem; font-weight: 720; }
+    .entry {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem;
+    }
+    input[type='text'] {
+      width: 100%; min-width: 0; min-height: 2.85rem; padding: .56rem .75rem;
+      background: #fff; border: 1px solid var(--edge); border-radius: .52rem;
+    }
+    input::placeholder { color: #576d64; opacity: 1; }
+    .button { padding: .42rem .82rem; border-radius: .5rem; font-weight: 700; }
+    .primary { background: var(--green); color: white; border-color: var(--green); }
+    .primary:enabled:hover { background: var(--deep); }
+    .secondary { background: #fff; color: var(--ink); }
+    .secondary:hover { background: #edf5ef; }
+    .remove { background: #fff9f6; color: var(--error); border-color: #a97870; }
+    .remove:hover { background: #f9e9e5; }
+    .hint { color: var(--muted); font-size: .79rem; margin-top: .35rem; }
+    .error { margin-top: .35rem; color: var(--error); font-size: .86rem; }
+    .error:empty { margin: 0; }
+    [aria-invalid='true'] { outline: 2px solid var(--error); outline-offset: 1px; }
+    .script-note { color: var(--error); margin-top: .85rem; font-weight: 650; }
+    .list-section { margin-top: 1.3rem; }
+    .list-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: .35rem .8rem; margin-bottom: .48rem;
+    }
+    h2 { font: 700 1.45rem/1.2 Georgia, serif; letter-spacing: -.03em; }
+    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+    .filter {
+      padding: .34rem .64rem; background: #fff; border: 1px solid var(--edge);
+      border-radius: .5rem; color: var(--muted); font-size: .82rem; font-weight: 700;
+    }
+    .filter[aria-pressed='true'] { background: var(--mint); color: var(--deep); }
+    .filter:hover { color: var(--deep); background: #e9f3eb; }
+    .task-list { display: grid; gap: .42rem; padding: 0; }
+    .task {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .86rem;
+      align-items: center; padding: .49rem .65rem; border: 1px solid var(--line);
+      border-radius: .58rem; background: #fff;
+    }
+    .task[data-done='true'] { background: #edf6ef; }
+    .task-title {
+      display: flex; min-height: 2.75rem; gap: .58rem; align-items: center;
+      font-size: .97rem; font-weight: 640; cursor: pointer; overflow-wrap: anywhere;
+    }
+    .task-title input {
+      flex: none; width: 1.13rem; height: 1.13rem; margin: 0; accent-color: var(--green);
+    }
+    [data-done='true'] .task-name { color: var(--muted); text-decoration: line-through; }
+    .actions { display: flex; gap: .35rem; flex-wrap: wrap; }
+    .actions .button { font-size: .82rem; }
+    .empty {
+      padding: 1rem; border: 1px dashed var(--edge); border-radius: var(--radius);
+      color: var(--muted); background: #f6f8f2; font-size: .93rem;
+    }
+    .notice {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: .6rem; min-height: 2.75rem; margin-top: .55rem;
+      color: var(--muted); font-size: .82rem; overflow-wrap: anywhere;
+    }
+    .notice button { flex: none; }
+    .footer {
+      flex-wrap: wrap; gap: .24rem .9rem; padding-block: 1rem;
+      color: var(--muted); font-size: .78rem;
+    }
+    .footer .eyebrow { color: var(--green); }
+    .dialog {
+      width: min(28rem, calc(100% - 2rem)); max-height: calc(100% - 2rem);
+      padding: clamp(1rem, 4vw, 1.45rem); border: 1px solid var(--line);
+      border-radius: 1rem; background: var(--paper); color: var(--ink);
+      box-shadow: 0 1rem 3rem #071c1640;
+    }
+    .dialog::backdrop { background: #102a21a8; }
+    .dialog h2 { margin: .26rem 0 .35rem; font-size: 1.78rem; }
+    .dialog-note { font-size: .89rem; }
+    .dialog form { margin-top: .85rem; }
+    .dialog-actions { justify-content: flex-end; margin-top: .9rem; }
+    @media (max-width: 43rem) {
+      .masthead { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+      .meter { padding: .7rem .85rem; }
+    }
+    @media (max-width: 30rem) {
+      .shell { width: calc(100% - 1.5rem); }
+      .bar { min-height: 3.75rem; }
+      .brand .eyebrow { font-size: .58rem; }
+      .entry, .task { grid-template-columns: minmax(0, 1fr); }
+      .task { gap: .05rem; }
+      .actions .button { min-width: 4.15rem; }
+      .footer { padding-block: .8rem; }
+    }
+    @media (forced-colors: active) {
+      .filter[aria-pressed='true'] { border: 2px solid Highlight; }
+      :focus-visible { outline-color: Highlight; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bar shell">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24">
+          <path d="m3 11 3 3 4-6m3 2h8m-8 5h8M3 19h18" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">Taskline<span class="eyebrow">Personal planner</span></span>
+    </div>
+    <span class="storage" id="storage-note">No account</span>
+  </header>
+
+  <main class="board shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">01 / Task board</p>
+        <h1>To-Do List</h1>
+        <p class="intro">Add what needs doing and check it off when it’s done.</p>
+      </div>
+      <div class="meter">
+        <p class="eyebrow">List progress</p>
+        <div class="meter-line">
+          <span id="meter-value">0 / 0</span><span id="meter-caption">0 remaining</span>
+        </div>
+        <progress id="progress" value="0" max="1" aria-label="Tasks completed"></progress>
+      </div>
+    </header>
+    <p class="script-note" id="script-note">Enable JavaScript to manage your tasks.</p>
+    <form class="composer" id="add-form" novalidate>
+      <fieldset id="add-controls" disabled>
+        <label for="new-task">New task</label>
+        <div class="entry">
+          <input type="text" id="new-task" placeholder="Enter new task" required
+            autocomplete="off" aria-describedby="entry-hint add-error">
+          <button class="button primary" type="submit">
+            <span aria-hidden="true">＋ </span>Add Task
+          </button>
+        </div>
+        <p class="hint" id="entry-hint">Up to 120 characters. Press Enter to add.</p>
+        <p class="error" id="add-error" role="status"></p>
+      </fieldset>
+    </form>
+
+    <section class="list-section" aria-labelledby="task-heading">
+      <header class="list-head">
+        <h2 id="task-heading">Tasks</h2>
+        <fieldset class="filters" id="filters" aria-label="Filter tasks" disabled>
+          <button class="filter" type="button" data-filter="all"
+            aria-pressed="true">All tasks</button>
+          <button class="filter" type="button" data-filter="active"
+            aria-pressed="false">Active</button>
+          <button class="filter" type="button" data-filter="completed"
+            aria-pressed="false">Completed</button>
+        </fieldset>
+      </header>
+      <ul class="task-list" id="task-list" aria-label="Task list"></ul>
+      <p class="empty" id="empty-list">No tasks shown.</p>
+      <div class="notice">
+        <p id="task-status" role="status"></p>
+        <button class="button secondary" id="undo" type="button" hidden>
+          <span aria-hidden="true">↶ </span>Undo removal
+        </button>
+      </div>
+    </section>
+  </main>
+  <footer class="footer shell">
+    <span class="eyebrow">Taskline / V1.0.0</span>
+    <span>No sign-in · No tasks uploaded</span>
+  </footer>
+
+  <!-- Clone structure; user text is never used as HTML. -->
+  <template id="task-template">
+    <li class="task">
+      <label class="task-title">
+        <input type="checkbox" data-action="toggle">
+        <span class="task-name"></span>
+      </label>
+      <div class="actions">
+        <button class="button secondary" type="button" data-action="edit">Edit</button>
+        <button class="button remove" type="button" data-action="remove">Remove</button>
+      </div>
+    </li>
+  </template>
+
+  <dialog class="dialog" id="edit-dialog" aria-labelledby="edit-heading"
+    aria-describedby="edit-note">
+    <p class="eyebrow">Task editor</p>
+    <h2 id="edit-heading">Edit task</h2>
+    <p class="dialog-note" id="edit-note">Changing the name won’t reset its checkbox.</p>
+    <form id="edit-form" novalidate>
+      <label for="edit-task">Task name</label>
+      <input type="text" id="edit-task" required autofocus autocomplete="off"
+        aria-describedby="edit-error">
+      <p class="error" id="edit-error" role="status"></p>
+      <div class="actions dialog-actions">
+        <button class="button secondary" type="button" id="cancel-edit">Cancel</button>
+        <button class="button primary" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+      const STORAGE_KEY = 'taskline:v1:tasks';
+      const MAX_TASKS = 100;
+      const MAX_LENGTH = 120;
+      const get = (id) => document.getElementById(id);
+      const taskList = get('task-list');
+      const template = get('task-template');
+      const newInput = get('new-task');
+      const editInput = get('edit-task');
+      const dialog = get('edit-dialog');
+      const status = get('task-status');
+      const filters = get('filters');
+      const filterButtons = [...filters.querySelectorAll('[data-filter]')];
+      const selectors = {
+        toggle: '[data-action="toggle"]', edit: '[data-action="edit"]',
+        remove: '[data-action="remove"]',
+      };
+      const rows = new Map();
+      let storage = null;
+      let view = 'all';
+      let editingId = null;
+      let lastRemoval = null;
+      let sequence = 0;
+
+      function showMessage(message) { status.textContent = message; }
+
+      function readTasks() {
+        let raw = null;
+        // Storage can be blocked on file URLs, in previews, or by browser policy.
+        try {
+          storage = window.localStorage;
+          raw = storage.getItem(STORAGE_KEY);
+        } catch { storage = null; }
+        if (raw === null) return [
+          { id: 1, text: 'Finish the programming assignment', done: true },
+          { id: 2, text: 'Buy vegetables', done: false },
+        ];
+        try {
+          const records = JSON.parse(raw);
+          if (!Array.isArray(records) || records.length > MAX_TASKS) throw Error();
+          const seen = new Set();
+          return records.map((record) => {
+            const { id, text, done } = record || {};
+            if (!Number.isSafeInteger(id) || id < 1 || seen.has(id) ||
+                typeof text !== 'string' || !text.trim() || text.length > MAX_LENGTH ||
+                typeof done !== 'boolean') throw Error();
+            seen.add(id);
+            return { id, text: text.trim(), done };
+          });
+        } catch {
+          showMessage('Saved tasks could not be read. Add a task to start a new list.');
+          return [];
+        }
+      }
+      const tasks = readTasks();
+
+      function showStorage() {
+        get('storage-note').textContent = storage ? 'On this device' : 'This tab only';
+      }
+
+      function saveTasks() {
+        try { storage?.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+        catch { storage = null; }
+        showStorage();
+      }
+
+      function applyRow(row, task) {
+        // Assign literal text so typed markup is displayed, not parsed.
+        row.dataset.done = String(task.done);
+        row.querySelector('.task-name').textContent = task.text;
+        row.querySelector(selectors.toggle).checked = task.done;
+        row.querySelector(selectors.edit)
+          .setAttribute('aria-label', `Edit: ${task.text}`);
+        row.querySelector(selectors.remove)
+          .setAttribute('aria-label', `Remove: ${task.text}`);
+      }
+
+      function insertRow(task, before = null) {
+        const row = template.content.firstElementChild.cloneNode(true);
+        row.dataset.taskId = String(task.id);
+        applyRow(row, task);
+        if (before) taskList.insertBefore(row, before);
+        else taskList.appendChild(row);
+        rows.set(task.id, row);
+        return row;
+      }
+
+      function refreshView() {
+        let completed = 0;
+        let visible = 0;
+        for (const task of tasks) {
+          const row = rows.get(task.id);
+          const matches = view === 'all' || (view === 'completed') === task.done;
+          row.hidden = !matches;
+          if (matches) visible += 1;
+          if (task.done) completed += 1;
+        }
+        get('meter-value').textContent = `${completed} / ${tasks.length}`;
+        get('meter-caption').textContent = `${tasks.length - completed} remaining`;
+        const progress = get('progress');
+        progress.max = tasks.length || 1;
+        progress.value = completed;
+        get('undo').hidden = !lastRemoval;
+        const empty = get('empty-list');
+        empty.hidden = visible > 0;
+        empty.textContent = tasks.length === 0 ? 'No tasks yet. Add one above.'
+          : view === 'active' ? 'No active tasks.' : 'No completed tasks.';
+        for (const button of filterButtons) {
+          button.setAttribute('aria-pressed', String(button.dataset.filter === view));
+        }
+      }
+
+      function writeError(input, errorId, message = '') {
+        get(errorId).textContent = message;
+        if (message) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
+
+      function readText(input, errorId, adding = false) {
+        const text = input.value.trim();
+        let message = '';
+        if (!text) message = 'Enter a task name.';
+        else if (text.length > MAX_LENGTH) {
+          message = `Use ${MAX_LENGTH} characters or fewer.`;
+        } else if (adding && tasks.length >= MAX_TASKS) {
+          message = `List limit: ${MAX_TASKS} tasks.`;
+        }
+        writeError(input, errorId, message);
+        if (message) input.focus();
+        return message ? null : text;
+      }
+
+      function commit(message) {
+        saveTasks();
+        refreshView();
+        showMessage(message);
+      }
+
+      get('add-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const text = readText(newInput, 'add-error', true);
+        if (text === null) return;
+        do { sequence += 1; } while (rows.has(sequence));
+        const task = { id: sequence, text, done: false };
+        tasks.push(task);
+        insertRow(task);
+        lastRemoval = null;
+        // A new open task must not appear to vanish in the Completed view.
+        if (view === 'completed') view = 'all';
+        commit(`Added: ${task.text}`);
+        newInput.value = '';
+        newInput.focus();
+      });
+      newInput.addEventListener('input', () => writeError(newInput, 'add-error'));
+
+      function openEditor(task) {
+        editingId = task.id;
+        editInput.value = task.text;
+        writeError(editInput, 'edit-error');
+        // Native modality makes the page behind the editor inert.
+        dialog.showModal();
+        editInput.select();
+      }
+
+      get('edit-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const text = readText(editInput, 'edit-error');
+        const task = tasks.find((item) => item.id === editingId);
+        if (text === null || !task) return;
+        task.text = text;
+        applyRow(rows.get(task.id), task);
+        commit(`Updated: ${task.text}`);
+        dialog.close();
+      });
+      get('cancel-edit').addEventListener('click', () => dialog.close());
+      editInput.addEventListener('input', () => writeError(editInput, 'edit-error'));
+      dialog.addEventListener('close', () => {
+        rows.get(editingId)?.querySelector(selectors.edit).focus();
+        editingId = null;
+      });
+
+      function removeTask(task, row, index) {
+        lastRemoval = { task, index };
+        tasks.splice(index, 1);
+        rows.delete(task.id);
+        row.remove();
+        commit(`Removed: ${task.text}`);
+        get('undo').focus();
+      }
+
+      get('undo').addEventListener('click', () => {
+        if (!lastRemoval) return;
+        const { task, index } = lastRemoval;
+        const next = tasks[index];
+        tasks.splice(index, 0, task);
+        const row = insertRow(task, next ? rows.get(next.id) : null);
+        lastRemoval = null;
+        if (view !== 'all') view = 'all';
+        commit(`Restored: ${task.text}`);
+        row.querySelector(selectors.toggle).focus();
+      });
+
+      // One stable parent receives clicks for current and future task rows.
+      taskList.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const control = event.target.closest('[data-action]');
+        const row = control?.closest('li[data-task-id]');
+        if (!row || row.parentElement !== taskList) return;
+        const index = tasks.findIndex((item) => item.id === Number(row.dataset.taskId));
+        if (index < 0) return;
+        const task = tasks[index];
+        switch (control.dataset.action) {
+          case 'edit': openEditor(task); break;
+          case 'remove': removeTask(task, row, index); break;
+          case 'toggle':
+            // Native mouse, label, and Space activation all yield a checkbox click.
+            task.done = control.checked;
+            applyRow(row, task);
+            commit(`${task.done ? 'Completed' : 'Reopened'}: ${task.text}`);
+            // A filtered row may disappear; keep keyboard users in a visible view.
+            if (row.hidden) filterButtons.find((button) => button.dataset.filter === view)
+              ?.focus();
+            break;
+        }
+      });
+
+      filters.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest('[data-filter]');
+        if (!filterButtons.includes(button)) return;
+        view = button.dataset.filter;
+        refreshView();
+      });
+
+      tasks.forEach((task) => insertRow(task));
+      showStorage();
+      refreshView();
+      get('add-controls').disabled = false;
+      filters.disabled = false;
+      get('script-note').hidden = true;
+    })();
+  </script>
+</body>
+</html>

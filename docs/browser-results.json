@@ -1,0 +1,86 @@
+{
+  "sourceSha256": "3ab4c0479ab129abc3fbeb7772994e229808321f969aabe126ea9ed86e5300ad",
+  "surface": "file://",
+  "browsers": {
+    "chromium": {
+      "fileStorageRetained": true,
+      "scriptErrors": [],
+      "externalRequests": 0,
+      "version": "159.0.8154.6",
+      "layoutWidths": [
+        320,
+        390,
+        700,
+        1024,
+        1440
+      ],
+      "addEditToggleRemoveUndo": "pass",
+      "filterAndFocus": "pass",
+      "rejectedInputs": "pass",
+      "blockedStorage": "pass",
+      "corruptStorage": "pass",
+      "noJavaScript": "pass",
+      "axe": {
+        "board": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            "color-contrast"
+          ]
+        },
+        "edit-dialog": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": []
+        },
+        "invalid-input": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            "color-contrast"
+          ]
+        }
+      }
+    },
+    "firefox": {
+      "fileStorageRetained": true,
+      "scriptErrors": [],
+      "externalRequests": 0,
+      "version": "159.0",
+      "layoutWidths": [
+        320,
+        390,
+        700,
+        1024,
+        1440
+      ],
+      "addEditToggleRemoveUndo": "pass",
+      "filterAndFocus": "pass",
+      "rejectedInputs": "pass",
+      "blockedStorage": "pass",
+      "corruptStorage": "pass",
+      "noJavaScript": "pass",
+      "axe": {
+        "board": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            "color-contrast"
+          ]
+        },
+        "edit-dialog": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": []
+        },
+        "invalid-input": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            "color-contrast"
+          ]
+        }
+      }
+    }
+  }
+}

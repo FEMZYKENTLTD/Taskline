@@ -1,0 +1,2 @@
+# Optional test harness only; not needed to run, build, or deploy Taskline.
+playwright==1.65.3
